@@ -96,6 +96,7 @@
             height="900"
             data-board-id="<%= @board.id %>"
             data-page-id="<%= active_page.id %>"
+            data-drawings="<%= active_page.drawings.order(:created_at, :id).to_json(only: [:id, :tool, :color, :stroke_width, :data]) %>"
             data-drawing-target="canvas"
             data-action="
               pointerdown->drawing#start

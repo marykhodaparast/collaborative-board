@@ -5,5 +5,8 @@ Rails.application.routes.draw do
 
   resources :boards, only: [:index, :new, :create, :show] do
   resource :nickname, only: [:new, :create], controller: "board_nicknames"
+  resources :pages, only: [] do
+     resources :drawings, only: [:create]
+  end
   end
 end

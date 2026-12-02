@@ -7,6 +7,7 @@ export default class extends Controller {
     this.ctx = this.canvasTarget.getContext("2d");
     this.isDrawing = false;
     this.currentTool = "pen";
+    this.currentPoints = [];
 
     this.toolTargets.forEach((button) => {
       button.classList.toggle(
@@ -16,8 +17,8 @@ export default class extends Controller {
     });
 
     this.updateCursor();
-
-    console.log("Canvasly drawing controller connected successfully");
+    this.renderSavedDrawings();
+    console.log("Canvasly drawing controller connected");
   }
 
   start(event) {
@@ -26,9 +27,12 @@ export default class extends Controller {
     event.preventDefault();
 
     this.isDrawing = true;
+    this.currentPoints = [];
+
     this.canvasTarget.setPointerCapture(event.pointerId);
 
     const point = this.getPoint(event);
+    this.currentPoints.push(point);
 
     this.ctx.beginPath();
     this.ctx.moveTo(point.x, point.y);
@@ -40,6 +44,8 @@ export default class extends Controller {
     event.preventDefault();
 
     const point = this.getPoint(event);
+    this.currentPoints.push(point);
+
     const width = Number(this.widthTarget.value);
 
     this.ctx.lineCap = "round";
@@ -61,7 +67,7 @@ export default class extends Controller {
     this.ctx.moveTo(point.x, point.y);
   }
 
-  stop(event) {
+  async stop(event) {
     if (!this.isDrawing) return;
 
     this.isDrawing = false;
@@ -74,6 +80,86 @@ export default class extends Controller {
     ) {
       this.canvasTarget.releasePointerCapture(event.pointerId);
     }
+
+    if (this.currentPoints.length === 0) return;
+
+    await this.saveDrawing();
+  }
+
+  async saveDrawing() {
+    const boardId = this.canvasTarget.dataset.boardId;
+    const pageId = this.canvasTarget.dataset.pageId;
+
+    const url = `/boards/${boardId}/pages/${pageId}/drawings`;
+
+    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": token,
+        },
+        body: JSON.stringify({
+          drawing: {
+            tool: this.currentTool,
+            color: this.colorTarget.value,
+            stroke_width: Number(this.widthTarget.value),
+            points: this.currentPoints,
+          },
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(JSON.stringify(result.errors));
+      }
+
+      console.log("Drawing saved:", result.id);
+    } catch (error) {
+      console.error("Could not save drawing:", error);
+    }
+  }
+  renderSavedDrawings() {
+    const drawings = JSON.parse(this.canvasTarget.dataset.drawings || "[]");
+
+    this.ctx.clearRect(0, 0, this.canvasTarget.width, this.canvasTarget.height);
+
+    drawings.forEach((drawing) => {
+      const savedData = JSON.parse(drawing.data);
+      const points = savedData.points || [];
+
+      if (points.length === 0) return;
+
+      this.ctx.beginPath();
+      this.ctx.lineCap = "round";
+      this.ctx.lineJoin = "round";
+      this.ctx.lineWidth = drawing.stroke_width;
+
+      if (drawing.tool === "eraser") {
+        this.ctx.globalCompositeOperation = "destination-out";
+      } else {
+        this.ctx.globalCompositeOperation = "source-over";
+        this.ctx.strokeStyle = drawing.color;
+      }
+
+      this.ctx.moveTo(points[0].x, points[0].y);
+
+      if (points.length === 1) {
+        this.ctx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
+      } else {
+        points.slice(1).forEach((point) => {
+          this.ctx.lineTo(point.x, point.y);
+        });
+      }
+
+      this.ctx.stroke();
+    });
+
+    this.ctx.globalCompositeOperation = "source-over";
   }
 
   selectTool(event) {
