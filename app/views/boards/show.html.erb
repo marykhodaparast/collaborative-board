@@ -1,44 +1,121 @@
-<div class="dashboard">
-  <header class="dashboard-header">
-    <div class="brand">
-      <div class="brand-icon">✦</div>
-      <span>Canvasly</span>
+
+<% active_page = @board.pages.first %>
+
+<div class="workspace" data-controller="drawing">
+  <header class="workspace-header">
+    <div class="workspace-brand">
+      <%= link_to root_path, class: "brand" do %>
+        <span class="brand-icon">✦</span>
+        <span>Canvasly</span>
+      <% end %>
+
+      <span class="header-divider"></span>
+
+      <div class="workspace-title">
+        <h1><%= @board.title %></h1>
+        <span>Collaborative workspace</span>
+      </div>
     </div>
 
-    <%= link_to "← All boards", root_path, class: "back-link" %>
+    <div class="workspace-header-actions">
+      <span class="collaborator-label">
+        <span class="status-dot"></span>
+        <%= @nickname %>
+      </span>
+
+      <%= link_to "All boards", root_path, class: "back-link" %>
+    </div>
   </header>
 
-  <main class="dashboard-main">
-    <section class="welcome-section">
-      <p class="eyebrow">YOUR COLLABORATIVE SPACE</p>
-      <h1><%= @board.title %></h1>
-      <p class="subtitle">
-        Your ideas deserve a space to grow.
-      </p>
-    </section>
-
-    <section class="boards-section">
-      <div class="section-heading">
-        <h2>Pages</h2>
-        <span class="board-count">
-          <%= pluralize(@board.pages.count, "page") %>
-        </span>
+  <div class="workspace-body">
+    <aside class="workspace-sidebar">
+      <div class="sidebar-heading">
+        <span>TOOLS</span>
       </div>
 
-      <div class="boards-grid">
-        <% @board.pages.each do |page| %>
-          <div class="board-card">
-            <div class="board-preview">
-              <span class="preview-decoration">✳</span>
-            </div>
+      <div class="tool-group">
+        <button
+          type="button"
+          class="tool-button active"
+          data-tool="pen"
+          data-drawing-target="tool"
+          data-action="click->drawing#selectTool"
+          title="Pen">
+          <span>✎</span>
+        </button>
 
-            <div class="board-card-info">
-              <h3><%= page.name %></h3>
-              <p><%= pluralize(page.drawings.count, "drawing") %></p>
-            </div>
+        <button
+          type="button"
+          class="tool-button"
+          data-tool="eraser"
+          data-drawing-target="tool"
+          data-action="click->drawing#selectTool"
+          title="Eraser">
+          <span>⌫</span>
+        </button>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="tool-settings">
+        <label for="stroke-color">COLOR</label>
+        <input
+          type="color"
+          id="stroke-color"
+          value="#6658e8"
+          data-drawing-target="color">
+
+        <label for="stroke-width">STROKE</label>
+        <input
+          type="range"
+          id="stroke-width"
+          min="1"
+          max="20"
+          value="4"
+          data-drawing-target="width">
+      </div>
+    </aside>
+
+    <main class="canvas-workspace">
+      <div class="canvas-toolbar">
+        <div class="canvas-page-info">
+          <span class="page-indicator"></span>
+          <strong><%= active_page&.name || "No page" %></strong>
+        </div>
+
+        <div class="canvas-actions">
+          <span class="save-status">Local drawing mode</span>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <% if active_page %>
+          <canvas
+            id="drawing-canvas"
+            width="1600"
+            height="900"
+            data-board-id="<%= @board.id %>"
+            data-page-id="<%= active_page.id %>"
+            data-drawing-target="canvas"
+            data-action="
+              pointerdown->drawing#start
+              pointermove->drawing#draw
+              pointerup@window->drawing#stop
+              pointercancel@window->drawing#stop
+            ">
+          </canvas>
+        <% else %>
+          <div class="canvas-empty-state">
+            <h2>No pages yet</h2>
+            <p>Your canvas will appear here.</p>
           </div>
         <% end %>
       </div>
-    </section>
-  </main>
+
+      <footer class="canvas-footer">
+        <span><%= pluralize(@board.pages.count, "page") %></span>
+        <span>100%</span>
+      </footer>
+    </main>
+  </div>
 </div>
