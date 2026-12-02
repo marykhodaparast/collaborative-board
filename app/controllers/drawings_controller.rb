@@ -3,26 +3,38 @@ class DrawingsController < ApplicationController
   before_action :set_page
 
   def create
-    drawing = @page.drawings.new(
-      nickname: session[:nickname],
-      tool: drawing_params[:tool],
-      color: drawing_params[:color],
-      stroke_width: drawing_params[:stroke_width],
-      data: {
-        points: drawing_params[:points]
-      }.to_json
+  drawing = @page.drawings.new(
+    nickname: session[:nickname],
+    tool: drawing_params[:tool],
+    color: drawing_params[:color],
+    stroke_width: drawing_params[:stroke_width],
+    data: {
+      points: drawing_params[:points]
+    }.to_json
+  )
+
+  if drawing.save
+    DrawingsChannel.broadcast_to(
+      @page,
+      {
+        id: drawing.id,
+        nickname: drawing.nickname,
+        tool: drawing.tool,
+        color: drawing.color,
+        stroke_width: drawing.stroke_width,
+        data: drawing.data
+      }
     )
 
-    if drawing.save
-      render json: {
-        id: drawing.id,
-        message: "Drawing saved successfully."
-      }, status: :created
-    else
-      render json: {
-        errors: drawing.errors.full_messages
-      }, status: :unprocessable_entity
-    end
+    render json: {
+      id: drawing.id,
+      message: "Drawing saved successfully."
+    }, status: :created
+  else
+    render json: {
+      errors: drawing.errors.full_messages
+    }, status: :unprocessable_entity
+  end
   end
 
   private
@@ -37,7 +49,7 @@ class DrawingsController < ApplicationController
       :tool,
       :color,
       :stroke_width,
-      points: [:x, :y]
+      points: [ :x, :y ]
     )
   end
 end
