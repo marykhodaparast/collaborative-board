@@ -21,7 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_01_153800) do
   end
 
   create_table "drawings", force: :cascade do |t|
-    t.integer "page_id", null: false
+    t.bigint "page_id", null: false
     t.string "nickname", null: false
     t.string "tool", default: "pen", null: false
     t.string "color", default: "#111827", null: false
@@ -34,7 +34,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_01_153800) do
   end
 
   create_table "pages", force: :cascade do |t|
-    t.integer "board_id", null: false
+    t.bigint "board_id", null: false
     t.string "name", default: "Untitled page", null: false
     t.integer "position", default: 1, null: false
     t.datetime "created_at", null: false

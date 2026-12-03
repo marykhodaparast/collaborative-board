@@ -24,9 +24,16 @@ class BoardsController < ApplicationController
 
   if session[:nickname].blank?
     redirect_to new_board_nickname_path(@board)
-  else
-    @nickname = session[:nickname]
+    return
   end
+
+  @nickname = session[:nickname]
+
+  @active_page = if params[:page_id].present?
+                   @board.pages.find_by(id: params[:page_id])
+  end
+
+  @active_page ||= @board.pages.first
 end
 
   private

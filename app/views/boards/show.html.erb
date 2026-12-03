@@ -1,5 +1,5 @@
 
-<% active_page = @board.pages.first %>
+<% active_page = @active_page %>
 
 <div class="workspace" data-controller="drawing">
   <header class="workspace-header">
@@ -82,6 +82,39 @@
           <span class="page-indicator"></span>
           <strong><%= active_page&.name || "No page" %></strong>
         </div>
+
+        <div class="page-switcher">
+  <% @board.pages.each do |page| %>
+    <div class="page-tab">
+      <%= link_to board_path(@board, page_id: page.id),
+                  class: "page-tab-link #{'active' if page.id == active_page&.id}" do %>
+
+        <canvas
+          class="page-preview-canvas"
+          width="160"
+          height="90"
+          data-drawings="<%= page.drawings.order(:created_at, :id).to_json(only: [:id, :tool, :color, :stroke_width, :data]) %>"
+          data-drawing-target="preview">
+        </canvas>
+
+        <span><%= page.name %></span>
+      <% end %>
+
+      <% if @board.pages.count > 1 %>
+        <%= button_to "×",
+                      board_page_path(@board, page),
+                      method: :delete,
+                      class: "page-delete-button",
+                      form: { data: { turbo_confirm: "Delete #{page.name}?" } } %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= button_to "+ Add page",
+                board_pages_path(@board),
+                method: :post,
+                class: "add-page-button" %>
+</div>
 
         <div class="canvas-actions">
           <span class="save-status">Local drawing mode</span>
