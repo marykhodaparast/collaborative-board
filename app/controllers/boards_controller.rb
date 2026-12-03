@@ -1,6 +1,6 @@
 class BoardsController < ApplicationController
   def index
-    @boards = Board.includes(:pages).order(created_at: :desc)
+    @boards = Board.includes(pages: :drawings).order(created_at: :desc)
   end
 
   def new

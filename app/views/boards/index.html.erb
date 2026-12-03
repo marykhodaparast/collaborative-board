@@ -27,10 +27,17 @@
         <div class="boards-grid">
           <% @boards.each do |board| %>
             <%= link_to board_path(board), class: "board-card" do %>
-              <div class="board-preview">
-                <span class="preview-decoration">✳</span>
-                <span class="preview-lines"></span>
-              </div>
+              <div class="board-preview"
+     data-controller="board-preview">
+  <% preview_page = board.pages.first %>
+
+  <canvas
+    width="320"
+    height="180"
+    data-board-preview-target="canvas"
+    data-drawings="<%= preview_page&.drawings&.order(:created_at, :id)&.to_json(only: [:id, :tool, :color, :stroke_width, :data]) || '[]' %>">
+  </canvas>
+</div>
 
               <div class="board-card-info">
                 <h3><%= board.title %></h3>

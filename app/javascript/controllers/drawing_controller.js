@@ -283,6 +283,29 @@ export default class extends Controller {
     };
   }
 
+  exportJpeg() {
+    const canvas = this.canvasTarget;
+
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = canvas.width;
+    exportCanvas.height = canvas.height;
+
+    const ctx = exportCanvas.getContext("2d");
+
+    // JPEG does not support transparency.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+    ctx.drawImage(canvas, 0, 0);
+
+    const link = document.createElement("a");
+
+    link.download = `canvasly-board-${canvas.dataset.boardId}-page-${canvas.dataset.pageId}.jpg`;
+    link.href = exportCanvas.toDataURL("image/jpeg", 0.95);
+
+    link.click();
+  }
+
   disconnect() {
     if (this.handleRemoteDrawing) {
       this.canvasTarget.removeEventListener(
