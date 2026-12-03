@@ -25,6 +25,16 @@ document.addEventListener("turbo:load", () => {
 
       received(data) {
         console.log("New drawing received:", data);
+
+        const canvas = document.querySelector("#drawing-canvas");
+
+        if (!canvas) return;
+
+        canvas.dispatchEvent(
+          new CustomEvent("drawing:received", {
+            detail: data,
+          }),
+        );
       },
     },
   );

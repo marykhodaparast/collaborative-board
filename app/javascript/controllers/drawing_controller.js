@@ -17,6 +17,14 @@ export default class extends Controller {
     });
 
     this.updateCursor();
+    this.handleRemoteDrawing = (event) => {
+      this.renderRemoteDrawing(event.detail);
+    };
+
+    this.canvasTarget.addEventListener(
+      "drawing:received",
+      this.handleRemoteDrawing,
+    );
     this.renderSavedDrawings();
     console.log("Canvasly drawing controller connected");
   }
@@ -162,6 +170,38 @@ export default class extends Controller {
     this.ctx.globalCompositeOperation = "source-over";
   }
 
+  renderRemoteDrawing(drawing) {
+    const savedData = JSON.parse(drawing.data);
+    const points = savedData.points || [];
+
+    if (points.length === 0) return;
+
+    this.ctx.beginPath();
+    this.ctx.lineCap = "round";
+    this.ctx.lineJoin = "round";
+
+    if (drawing.tool === "eraser") {
+      this.ctx.globalCompositeOperation = "destination-out";
+      this.ctx.lineWidth = drawing.stroke_width * 4;
+    } else {
+      this.ctx.globalCompositeOperation = "source-over";
+      this.ctx.strokeStyle = drawing.color;
+      this.ctx.lineWidth = drawing.stroke_width;
+    }
+
+    this.ctx.moveTo(points[0].x, points[0].y);
+
+    if (points.length === 1) {
+      this.ctx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
+    } else {
+      points.slice(1).forEach((point) => {
+        this.ctx.lineTo(point.x, point.y);
+      });
+    }
+
+    this.ctx.stroke();
+    this.ctx.globalCompositeOperation = "source-over";
+  }
   selectTool(event) {
     this.currentTool = event.currentTarget.dataset.tool;
 
@@ -188,5 +228,14 @@ export default class extends Controller {
 
       y: (event.clientY - rect.top) * (this.canvasTarget.height / rect.height),
     };
+  }
+
+  disconnect() {
+    if (this.handleRemoteDrawing) {
+      this.canvasTarget.removeEventListener(
+        "drawing:received",
+        this.handleRemoteDrawing,
+      );
+    }
   }
 }
