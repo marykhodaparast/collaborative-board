@@ -27,13 +27,46 @@ class DrawingTest < ActiveSupport::TestCase
   end
 
   test "should accept all supported drawing tools" do
-    %w[pen eraser rectangle circle].each do |tool|
-      drawing = valid_drawing
-      drawing.tool = tool
+  %w[pen eraser rectangle circle text].each do |tool|
+    drawing = valid_drawing
+    drawing.tool = tool
 
-      assert drawing.valid?, "#{tool} should be valid"
+    if tool == "text"
+      drawing.data = {
+        points: [ { x: 100, y: 100 } ],
+        text: "Hello Canvasly"
+      }.to_json
     end
+
+    assert drawing.valid?, "#{tool} should be valid"
   end
+end
+
+test "should reject empty text" do
+  drawing = valid_drawing
+  drawing.tool = "text"
+  drawing.data = {
+    points: [ { x: 100, y: 100 } ],
+    text: " "
+  }.to_json
+
+  assert_not drawing.valid?
+  assert_includes drawing.errors[:data],
+                  "must contain text between 1 and 200 characters"
+end
+
+test "should reject text longer than 200 characters" do
+  drawing = valid_drawing
+  drawing.tool = "text"
+  drawing.data = {
+    points: [ { x: 100, y: 100 } ],
+    text: "a" * 201
+  }.to_json
+
+  assert_not drawing.valid?
+  assert_includes drawing.errors[:data],
+                  "must contain text between 1 and 200 characters"
+end
 
   test "should reject invalid tools" do
     drawing = valid_drawing
@@ -71,7 +104,7 @@ class DrawingTest < ActiveSupport::TestCase
   end
 
   test "should reject stroke widths outside the allowed range" do
-    [0, 0.5, 1.5, 4.5, 21, 100].each do |width|
+    [ 0, 0.5, 1.5, 4.5, 21, 100 ].each do |width|
       drawing = valid_drawing
       drawing.stroke_width = width
 

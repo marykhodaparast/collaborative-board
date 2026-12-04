@@ -30,17 +30,33 @@ export default class extends Controller {
     console.log("Canvasly drawing controller connected");
   }
 
-  start(event) {
+  async start(event) {
     if (event.button !== 0) return;
 
     event.preventDefault();
+
+    const point = this.getPoint(event);
+
+    if (this.currentTool === "text") {
+      const text = window.prompt("Enter your text:");
+
+      if (!text || !text.trim()) return;
+
+      this.currentPoints = [point];
+      this.currentText = text.trim();
+
+      await this.saveDrawing();
+
+      this.currentText = null;
+      this.currentPoints = [];
+      return;
+    }
 
     this.isDrawing = true;
     this.currentPoints = [];
 
     this.canvasTarget.setPointerCapture(event.pointerId);
 
-    const point = this.getPoint(event);
     this.startPoint = point;
     this.currentPoints.push(point);
 
@@ -190,6 +206,7 @@ export default class extends Controller {
             color: this.colorTarget.value,
             stroke_width: Number(this.widthTarget.value),
             points: this.currentPoints,
+            text: this.currentText,
           },
         }),
       });
@@ -216,6 +233,16 @@ export default class extends Controller {
     ctx.beginPath();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
+
+    if (drawing.tool === "text") {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = drawing.color;
+      ctx.font = "24px Arial, sans-serif";
+      ctx.textBaseline = "top";
+      ctx.fillText(savedData.text, points[0].x, points[0].y);
+      ctx.restore();
+      return;
+    }
 
     if (drawing.tool === "eraser") {
       ctx.globalCompositeOperation = "destination-out";

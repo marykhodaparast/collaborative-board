@@ -9,7 +9,8 @@ class DrawingsController < ApplicationController
       color: drawing_params[:color],
       stroke_width: drawing_params[:stroke_width],
       data: {
-        points: drawing_params[:points]
+        points: drawing_params[:points],
+        text: drawing_params[:text]
       }.to_json
     )
 
@@ -57,6 +58,7 @@ class DrawingsController < ApplicationController
       :tool,
       :color,
       :stroke_width,
+      :text,
       points: [:x, :y]
     )
   end

@@ -1,7 +1,7 @@
 class Drawing < ApplicationRecord
   belongs_to :page
 
-  VALID_TOOLS = %w[pen eraser rectangle circle].freeze
+  VALID_TOOLS = %w[pen eraser rectangle circle text].freeze
 
   validates :nickname, presence: true, length: { maximum: 30 }
   validates :tool, inclusion: { in: VALID_TOOLS }
@@ -20,6 +20,23 @@ class Drawing < ApplicationRecord
 
   def valid_points_data
   parsed_data = JSON.parse(data)
+
+  unless parsed_data.is_a?(Hash)
+    errors.add(:data, "must contain valid JSON object")
+    return
+  end
+
+  if tool == "text"
+    text = parsed_data["text"]
+
+    unless text.is_a?(String) &&
+           text.strip.present? &&
+           text.length <= 200
+      errors.add(:data, "must contain text between 1 and 200 characters")
+      return
+    end
+  end
+
 
   unless parsed_data.is_a?(Hash)
     errors.add(:data, "must contain valid JSON object")

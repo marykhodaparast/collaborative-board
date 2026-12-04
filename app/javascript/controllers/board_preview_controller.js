@@ -32,6 +32,15 @@ export default class extends Controller {
 
       if (points.length === 0) return;
 
+      if (drawing.tool === "text") {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = drawing.color;
+        ctx.font = "24px Arial, sans-serif";
+        ctx.textBaseline = "top";
+        ctx.fillText(savedData.text, points[0].x, points[0].y);
+        return;
+      }
+
       ctx.beginPath();
 
       if (drawing.tool === "eraser") {

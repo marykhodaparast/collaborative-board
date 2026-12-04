@@ -85,7 +85,49 @@ class DrawingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal tool, drawing.tool
   end
 end
-   test "should reject drawing with invalid tool" do
+test "should create text drawing" do
+  post board_nickname_url(@board), params: {
+    nickname: "Alex"
+  }
+
+  drawing_params = valid_drawing_params
+  drawing_params[:drawing][:tool] = "text"
+  drawing_params[:drawing][:points] = [
+    { x: 100, y: 100 }
+  ]
+  drawing_params[:drawing][:text] = "Hello Canvasly"
+
+  assert_difference("Drawing.count", 1) do
+    post @drawing_url, params: drawing_params, as: :json
+  end
+
+  assert_response :created, response.body
+
+  drawing = Drawing.order(:id).last
+
+  assert_equal "text", drawing.tool
+  assert_equal "Hello Canvasly", JSON.parse(drawing.data)["text"]
+end
+
+test "should reject text drawing without text" do
+  post board_nickname_url(@board), params: {
+    nickname: "Alex"
+  }
+
+  drawing_params = valid_drawing_params
+  drawing_params[:drawing][:tool] = "text"
+  drawing_params[:drawing][:points] = [
+    { x: 100, y: 100 }
+  ]
+  drawing_params[:drawing][:text] = ""
+
+  assert_no_difference("Drawing.count") do
+    post @drawing_url, params: drawing_params, as: :json
+  end
+
+  assert_response :unprocessable_entity
+end
+test "should reject drawing with invalid tool" do
     post board_nickname_url(@board), params: {
       nickname: "Alex"
     }
@@ -98,5 +140,5 @@ end
     end
 
     assert_response :unprocessable_entity
-  end
+end
 end
