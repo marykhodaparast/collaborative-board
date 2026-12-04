@@ -276,10 +276,15 @@ export default class extends Controller {
   getPoint(event) {
     const rect = this.canvasTarget.getBoundingClientRect();
 
-    return {
-      x: (event.clientX - rect.left) * (this.canvasTarget.width / rect.width),
+    const x =
+      (event.clientX - rect.left) * (this.canvasTarget.width / rect.width);
 
-      y: (event.clientY - rect.top) * (this.canvasTarget.height / rect.height),
+    const y =
+      (event.clientY - rect.top) * (this.canvasTarget.height / rect.height);
+
+    return {
+      x: Math.max(0, Math.min(this.canvasTarget.width, x)),
+      y: Math.max(0, Math.min(this.canvasTarget.height, y)),
     };
   }
 

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class BoardsControllerTest < ActionDispatch::IntegrationTest
+  self.fixture_table_names = []
   setup do
     @board = Board.create!(title: "Test Board")
   end
