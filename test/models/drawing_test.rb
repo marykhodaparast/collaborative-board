@@ -26,8 +26,8 @@ class DrawingTest < ActiveSupport::TestCase
     assert valid_drawing.valid?
   end
 
-  test "should accept pen and eraser tools" do
-    %w[pen eraser].each do |tool|
+  test "should accept all supported drawing tools" do
+    %w[pen eraser rectangle circle].each do |tool|
       drawing = valid_drawing
       drawing.tool = tool
 

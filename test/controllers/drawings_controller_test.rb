@@ -66,6 +66,25 @@ class DrawingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+  test "should create rectangle and circle drawings" do
+  post board_nickname_url(@board), params: {
+    nickname: "Alex"
+  }
+
+  %w[rectangle circle].each do |tool|
+    drawing_params = valid_drawing_params
+    drawing_params[:drawing][:tool] = tool
+
+    assert_difference("Drawing.count", 1) do
+      post @drawing_url, params: drawing_params, as: :json
+    end
+
+    assert_response :created, "#{tool}: #{response.body}"
+
+    drawing = Drawing.order(:id).last
+    assert_equal tool, drawing.tool
+  end
+end
    test "should reject drawing with invalid tool" do
     post board_nickname_url(@board), params: {
       nickname: "Alex"

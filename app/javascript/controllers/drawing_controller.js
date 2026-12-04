@@ -41,7 +41,18 @@ export default class extends Controller {
     this.canvasTarget.setPointerCapture(event.pointerId);
 
     const point = this.getPoint(event);
+    this.startPoint = point;
     this.currentPoints.push(point);
+
+    if (["rectangle", "circle"].includes(this.currentTool)) {
+      this.canvasSnapshot = this.ctx.getImageData(
+        0,
+        0,
+        this.canvasTarget.width,
+        this.canvasTarget.height,
+      );
+      return;
+    }
 
     this.ctx.beginPath();
     this.ctx.moveTo(point.x, point.y);
@@ -53,9 +64,17 @@ export default class extends Controller {
     event.preventDefault();
 
     const point = this.getPoint(event);
-    this.currentPoints.push(point);
-
     const width = Number(this.widthTarget.value);
+
+    if (["rectangle", "circle"].includes(this.currentTool)) {
+      this.currentPoints = [this.startPoint, point];
+
+      this.ctx.putImageData(this.canvasSnapshot, 0, 0);
+      this.drawShape(this.ctx, this.currentTool, this.currentPoints, width);
+      return;
+    }
+
+    this.currentPoints.push(point);
 
     this.ctx.lineCap = "round";
     this.ctx.lineJoin = "round";
@@ -79,6 +98,23 @@ export default class extends Controller {
   async stop(event) {
     if (!this.isDrawing) return;
 
+    if (
+      ["rectangle", "circle"].includes(this.currentTool) &&
+      Number.isFinite(event?.clientX) &&
+      Number.isFinite(event?.clientY)
+    ) {
+      const point = this.getPoint(event);
+      this.currentPoints = [this.startPoint, point];
+
+      this.ctx.putImageData(this.canvasSnapshot, 0, 0);
+      this.drawShape(
+        this.ctx,
+        this.currentTool,
+        this.currentPoints,
+        Number(this.widthTarget.value),
+      );
+    }
+
     this.isDrawing = false;
     this.ctx.closePath();
     this.ctx.globalCompositeOperation = "source-over";
@@ -93,6 +129,43 @@ export default class extends Controller {
     if (this.currentPoints.length === 0) return;
 
     await this.saveDrawing();
+    this.canvasSnapshot = null;
+  }
+
+  drawShape(ctx, tool, points, width) {
+    if (!points || points.length < 2) return;
+
+    const [start, end] = points;
+
+    const left = Math.min(start.x, end.x);
+    const top = Math.min(start.y, end.y);
+    const shapeWidth = Math.abs(end.x - start.x);
+    const shapeHeight = Math.abs(end.y - start.y);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = this.colorTarget.value;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+
+    if (tool === "rectangle") {
+      ctx.rect(left, top, shapeWidth, shapeHeight);
+    } else if (tool === "circle") {
+      ctx.ellipse(
+        left + shapeWidth / 2,
+        top + shapeHeight / 2,
+        shapeWidth / 2,
+        shapeHeight / 2,
+        0,
+        0,
+        Math.PI * 2,
+      );
+    }
+
+    ctx.stroke();
+    ctx.restore();
   }
 
   async saveDrawing() {
@@ -132,40 +205,76 @@ export default class extends Controller {
       console.error("Could not save drawing:", error);
     }
   }
+
+  renderDrawing(ctx, drawing) {
+    const savedData = JSON.parse(drawing.data);
+    const points = savedData.points || [];
+
+    if (points.length === 0) return;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    if (drawing.tool === "eraser") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.lineWidth = drawing.stroke_width * 4;
+      ctx.strokeStyle = "#000000";
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = drawing.color;
+      ctx.lineWidth = drawing.stroke_width;
+    }
+
+    if (drawing.tool === "rectangle" || drawing.tool === "circle") {
+      if (points.length < 2) {
+        ctx.restore();
+        return;
+      }
+
+      const [start, end] = points;
+      const left = Math.min(start.x, end.x);
+      const top = Math.min(start.y, end.y);
+      const width = Math.abs(end.x - start.x);
+      const height = Math.abs(end.y - start.y);
+
+      if (drawing.tool === "rectangle") {
+        ctx.rect(left, top, width, height);
+      } else {
+        ctx.ellipse(
+          left + width / 2,
+          top + height / 2,
+          width / 2,
+          height / 2,
+          0,
+          0,
+          Math.PI * 2,
+        );
+      }
+    } else {
+      ctx.moveTo(points[0].x, points[0].y);
+
+      if (points.length === 1) {
+        ctx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
+      } else {
+        points.slice(1).forEach((point) => {
+          ctx.lineTo(point.x, point.y);
+        });
+      }
+    }
+
+    ctx.stroke();
+    ctx.restore();
+  }
+
   renderSavedDrawings() {
     const drawings = JSON.parse(this.canvasTarget.dataset.drawings || "[]");
 
     this.ctx.clearRect(0, 0, this.canvasTarget.width, this.canvasTarget.height);
 
     drawings.forEach((drawing) => {
-      const savedData = JSON.parse(drawing.data);
-      const points = savedData.points || [];
-
-      if (points.length === 0) return;
-
-      this.ctx.beginPath();
-      this.ctx.lineCap = "round";
-      this.ctx.lineJoin = "round";
-      this.ctx.lineWidth = drawing.stroke_width;
-
-      if (drawing.tool === "eraser") {
-        this.ctx.globalCompositeOperation = "destination-out";
-      } else {
-        this.ctx.globalCompositeOperation = "source-over";
-        this.ctx.strokeStyle = drawing.color;
-      }
-
-      this.ctx.moveTo(points[0].x, points[0].y);
-
-      if (points.length === 1) {
-        this.ctx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
-      } else {
-        points.slice(1).forEach((point) => {
-          this.ctx.lineTo(point.x, point.y);
-        });
-      }
-
-      this.ctx.stroke();
+      this.renderDrawing(this.ctx, drawing);
     });
 
     this.ctx.globalCompositeOperation = "source-over";
@@ -186,75 +295,21 @@ export default class extends Controller {
 
       ctx.save();
       ctx.scale(scaleX, scaleY);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
 
       drawings.forEach((drawing) => {
-        const savedData = JSON.parse(drawing.data);
-        const points = savedData.points || [];
-
-        if (points.length === 0) return;
-
-        ctx.beginPath();
-
-        if (drawing.tool === "eraser") {
-          ctx.globalCompositeOperation = "destination-out";
-          ctx.lineWidth = drawing.stroke_width * 4;
-        } else {
-          ctx.globalCompositeOperation = "source-over";
-          ctx.strokeStyle = drawing.color;
-          ctx.lineWidth = drawing.stroke_width;
-        }
-
-        ctx.moveTo(points[0].x, points[0].y);
-
-        if (points.length === 1) {
-          ctx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
-        } else {
-          points.slice(1).forEach((point) => {
-            ctx.lineTo(point.x, point.y);
-          });
-        }
-
-        ctx.stroke();
+        this.renderDrawing(ctx, drawing);
       });
 
       ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
     });
   }
 
   renderRemoteDrawing(drawing) {
-    const savedData = JSON.parse(drawing.data);
-    const points = savedData.points || [];
-
-    if (points.length === 0) return;
-
-    this.ctx.beginPath();
-    this.ctx.lineCap = "round";
-    this.ctx.lineJoin = "round";
-
-    if (drawing.tool === "eraser") {
-      this.ctx.globalCompositeOperation = "destination-out";
-      this.ctx.lineWidth = drawing.stroke_width * 4;
-    } else {
-      this.ctx.globalCompositeOperation = "source-over";
-      this.ctx.strokeStyle = drawing.color;
-      this.ctx.lineWidth = drawing.stroke_width;
-    }
-
-    this.ctx.moveTo(points[0].x, points[0].y);
-
-    if (points.length === 1) {
-      this.ctx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
-    } else {
-      points.slice(1).forEach((point) => {
-        this.ctx.lineTo(point.x, point.y);
-      });
-    }
-
-    this.ctx.stroke();
+    this.renderDrawing(this.ctx, drawing);
     this.ctx.globalCompositeOperation = "source-over";
   }
+
   selectTool(event) {
     this.currentTool = event.currentTarget.dataset.tool;
 

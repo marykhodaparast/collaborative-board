@@ -1,7 +1,7 @@
 class Drawing < ApplicationRecord
   belongs_to :page
 
-  VALID_TOOLS = %w[pen eraser].freeze
+  VALID_TOOLS = %w[pen eraser rectangle circle].freeze
 
   validates :nickname, presence: true, length: { maximum: 30 }
   validates :tool, inclusion: { in: VALID_TOOLS }
