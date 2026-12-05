@@ -8,6 +8,7 @@ export default class extends Controller {
     this.isDrawing = false;
     this.currentTool = "pen";
     this.currentPoints = [];
+    this.renderedDrawingIds = new Set();
 
     this.toolTargets.forEach((button) => {
       button.classList.toggle(
@@ -193,6 +194,14 @@ export default class extends Controller {
     const token = document.querySelector('meta[name="csrf-token"]')?.content;
 
     try {
+      const drawing = {
+        tool: this.currentTool,
+        color: this.colorTarget.value,
+        stroke_width: Number(this.widthTarget.value),
+        points: this.currentPoints,
+        text: this.currentText,
+      };
+
       const response = await fetch(url, {
         method: "POST",
         headers: {
@@ -200,15 +209,7 @@ export default class extends Controller {
           Accept: "application/json",
           "X-CSRF-Token": token,
         },
-        body: JSON.stringify({
-          drawing: {
-            tool: this.currentTool,
-            color: this.colorTarget.value,
-            stroke_width: Number(this.widthTarget.value),
-            points: this.currentPoints,
-            text: this.currentText,
-          },
-        }),
+        body: JSON.stringify({ drawing }),
       });
 
       const result = await response.json();
@@ -216,6 +217,21 @@ export default class extends Controller {
       if (!response.ok) {
         throw new Error(JSON.stringify(result.errors));
       }
+
+      const savedDrawing = {
+        id: result.id,
+        tool: drawing.tool,
+        color: drawing.color,
+        stroke_width: drawing.stroke_width,
+        data: JSON.stringify({
+          points: drawing.points,
+          text: drawing.text,
+        }),
+      };
+
+      this.renderDrawing(this.ctx, savedDrawing);
+      this.renderedDrawingIds.add(result.id);
+      this.ctx.globalCompositeOperation = "source-over";
 
       console.log("Drawing saved:", result.id);
     } catch (error) {
@@ -333,6 +349,8 @@ export default class extends Controller {
   }
 
   renderRemoteDrawing(drawing) {
+    if (this.renderedDrawingIds.has(drawing.id)) return;
+
     this.renderDrawing(this.ctx, drawing);
     this.ctx.globalCompositeOperation = "source-over";
   }
