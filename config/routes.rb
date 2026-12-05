@@ -1,4 +1,5 @@
 Rails.application.routes.draw do
+  mount ActionCable.server => "/cable"
   get "board_nicknames/new"
   get "board_nicknames/create"
   root "boards#index"
